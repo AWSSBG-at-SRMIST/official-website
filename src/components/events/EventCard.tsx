@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, ExternalLink, Globe2, ImageOff, MapPin } from "lucide-react";
+import { Calendar, ExternalLink, Globe2, ImageOff, MapPin, Video } from "lucide-react";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Props = { node: any };
@@ -173,17 +173,34 @@ export default function EventCard({ node }: Props) {
           </button>
         )}
 
-        {node.eventUrl && (
-          <div className="mt-4 pt-4 border-t-2 border-on-surface/10">
-            <a
-              href={node.eventUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-primary text-on-primary px-4 py-2.5 text-xs font-bold uppercase tracking-wide hover:opacity-90 transition-opacity"
-            >
-              {node.linkLabel ?? "View on Meetup"}
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+        {(node.eventUrl || node.meetingLink) && (
+          <div className="mt-4 pt-4 border-t-2 border-on-surface/10 flex flex-wrap items-center gap-3">
+            {node.meetingLink && (
+              <a
+                href={node.meetingLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-primary text-on-primary px-4 py-2.5 text-xs font-bold uppercase tracking-wide hover:opacity-90 transition-opacity"
+              >
+                Join Meeting
+                <Video className="h-3.5 w-3.5" />
+              </a>
+            )}
+            {node.eventUrl && (
+              <a
+                href={node.eventUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold uppercase tracking-wide transition-opacity ${
+                  node.meetingLink
+                    ? "border-2 border-primary text-primary hover:bg-primary/10"
+                    : "bg-primary text-on-primary hover:opacity-90"
+                }`}
+              >
+                {node.linkLabel ?? "View on Meetup"}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
           </div>
         )}
       </div>

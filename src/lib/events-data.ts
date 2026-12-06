@@ -44,6 +44,7 @@ export interface EventCardNode {
   eventType: string;
   eventMode?: string;
   venue?: string;
+  meetingLink?: string;
   description: string;
   status: EventStatus;
   displayPhoto?: {
@@ -92,6 +93,11 @@ function toEventCardNode(item: RawSbgEvent): EventCardNode {
   const regUrl = item.registrationLink?.trim() || undefined;
   const eventUrl = meetupUrl ?? regUrl;
   const linkLabel = meetupUrl ? "View on Meetup" : regUrl ? "Register" : undefined;
+  const isOnlineCapable = item.eventMode === "ONLINE" || item.eventMode === "HYBRID";
+  const meetingLink =
+    isOnlineCapable && item.status !== "COMPLETED"
+      ? item.meetingLink?.trim() || undefined
+      : undefined;
 
   return {
     id: item.eventId,
@@ -102,6 +108,7 @@ function toEventCardNode(item: RawSbgEvent): EventCardNode {
     eventType,
     eventMode: item.eventMode ?? undefined,
     venue: item.venue ?? undefined,
+    meetingLink,
     description: item.description ?? "",
     status: (item.status ?? "COMPLETED") as EventStatus,
     displayPhoto: bannerUrl ? { highResUrl: bannerUrl } : undefined,
