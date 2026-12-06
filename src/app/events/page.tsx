@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import EventCard from "@/components/events/EventCard";
 import { Footer } from "@/components/landing/Footer";
-import { getPastEventEdges } from "@/lib/meetup";
+import { getSbgEvents } from "@/lib/events-data";
 import { CalendarDays, Globe2, Link2 } from "lucide-react";
 
 export const metadata: Metadata = pageMetadata({
@@ -12,19 +12,18 @@ export const metadata: Metadata = pageMetadata({
     "Past workshops, hackathons, and events from the AWS Student Builder Group at SRMIST.",
 });
 
-// Meetup's API is unofficial/reverse-engineered and occasionally rejects a
-// request (401/503) even when the credentials are fine — ISR caching turned
-// a single bad build into a permanently-stale page. Fetching fresh on every
-// request (getPastEventEdges retries once internally too) means a flaky
-// Meetup response can delay a page load by a second, at worst — never
-// freeze wrong data in place.
+// Fetch fresh on every request so updates from the internal console appear immediately.
 export const dynamic = 'force-dynamic';
 
 export default async function EventsPage() {
-  const edges = await getPastEventEdges();
+  const events = await getSbgEvents();
+  const upcomingEvents = events.filter(
+    (e) => e.status === "PUBLISHED" || e.status === "LIVE"
+  );
+  const pastEvents = events.filter((e) => e.status === "COMPLETED");
 
   const stats = [
-    { index: "01", icon: CalendarDays, label: "Sessions", value: `${edges.length} Hosted` },
+    { index: "01", icon: CalendarDays, label: "Sessions", value: `${events.length} Hosted` },
     { index: "02", icon: Globe2, label: "Formats", value: "Online & Physical" },
     { index: "03", icon: Link2, label: "Platform", value: "Meetup" },
   ];
@@ -82,21 +81,35 @@ export default async function EventsPage() {
         </div>
       </section>
 
+      {/* Upcoming & Live Events */}
+      {upcomingEvents.length > 0 && (
+        <section className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop mb-16 md:mb-20">
+          <h2 className="font-label-sm text-sm uppercase tracking-[0.2em] text-primary mb-6 border-b-2 border-on-surface/10 pb-3">
+            Upcoming Events
+          </h2>
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {upcomingEvents.map((event) => (
+              <EventCard key={event.id} node={event} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Past Events */}
       <section className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop mb-16 md:mb-20">
         <h2 className="font-label-sm text-sm uppercase tracking-[0.2em] text-primary mb-6 border-b-2 border-on-surface/10 pb-3">
           Past Events
         </h2>
 
-        {edges.length === 0 ? (
+        {pastEvents.length === 0 ? (
           <div className="border-2 border-on-surface/10 p-8 text-center bg-surface-container-lowest text-on-surface">
             <p className="text-lg font-semibold">No past events found.</p>
             <p className="mt-2 text-sm text-on-surface-variant">Check back later.</p>
           </div>
         ) : (
           <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {edges.map(({ node }: { node: Record<string, unknown> }) => (
-              <EventCard key={String(node.id)} node={node} />
+            {pastEvents.map((event) => (
+              <EventCard key={event.id} node={event} />
             ))}
           </div>
         )}

@@ -20,7 +20,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getOrgRepos, type GitHubRepo } from "../src/lib/github";
-import { MEETUP_GQL_URL, pastEventsRequestInit } from "./meetup-events-query";
 
 const SITE = (process.env.KB_SITE_URL ?? "https://www.awssbg-srmist.in").replace(/\/$/, "");
 
@@ -54,8 +53,10 @@ interface EventNode {
   dateTime?: string;
   eventUrl?: string;
   eventType?: string;
+  eventMode?: string;
+  venue?: string;
   description?: string;
-  going?: { totalCount?: number };
+  status?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -104,14 +105,12 @@ async function getTeam(): Promise<{ members: Member[]; honorary: HonoraryMember[
 
 async function getEvents(): Promise<EventNode[]> {
   try {
-    const res = await fetch(MEETUP_GQL_URL, pastEventsRequestInit());
+    const res = await fetch(`${SITE}/api/events`, { headers: { Accept: "application/json" } });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-    const data = await res.json();
-    if (data?.errors) throw new Error(JSON.stringify(data.errors).slice(0, 300));
-    const edges: { node?: EventNode }[] = data?.data?.groupByUrlname?.events?.edges ?? [];
-    return edges.map((e) => e.node).filter((n): n is EventNode => !!n?.title);
+    const data = (await res.json()) as { events?: EventNode[] };
+    return (data.events ?? []).filter((e) => !!e?.title);
   } catch (error) {
-    console.error("Failed to fetch Meetup events:", (error as Error).message);
+    console.error(`Failed to fetch events from ${SITE}/api/events:`, (error as Error).message);
     return [];
   }
 }
@@ -192,16 +191,17 @@ function buildProjectsSection(repos: GitHubRepo[]): string {
 
 function buildEventsSection(events: EventNode[]): string {
   const intro =
-    "AWS SBG at SRMIST runs workshops, hackathons, and meetups — all hosted and RSVP'd through our Meetup group (https://www.meetup.com/awssbg-at-srmist/), in both online and physical formats. See https://awssbg-srmist.in/events.";
+    "AWS SBG at SRMIST runs workshops, hackathons, and meetups in both online and physical formats. See https://awssbg-srmist.in/events.";
   const items = events.map((e) => {
     const when = e.dateTime ? e.dateTime.slice(0, 10) : null;
-    const facts = [when, e.eventType?.toLowerCase(), e.going?.totalCount ? `${e.going.totalCount} attended` : null]
+    const mode = e.eventMode ? e.eventMode.toLowerCase().replace(/_/g, "-") : null;
+    const facts = [when, e.eventType?.toLowerCase(), mode, e.venue, e.status?.toLowerCase()]
       .filter(Boolean)
       .join(", ");
     const desc = e.description ? ` — ${truncate(e.description.replace(/[*_#>]/g, "").replace(/\s+/g, " ").trim(), 200)}` : "";
     return `- **${e.title}**${facts ? ` (${facts})` : ""}${desc}${e.eventUrl ? ` ${e.eventUrl}` : ""}`;
   });
-  return `## EVENTS\n\n${intro}\n\nPast events, most recent first:\n${items.join("\n")}`;
+  return `## EVENTS\n\n${intro}\n\nEvents, most recent first:\n${items.join("\n")}`;
 }
 
 // ---------------------------------------------------------------------------
